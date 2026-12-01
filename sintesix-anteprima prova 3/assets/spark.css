@@ -908,14 +908,5 @@ a.sp-p.t1:hover, a.sp-p.t2:hover, a.sp-p.t3:hover{ background:var(--sp-t3); }
 .sp-vetrina-img{ height:clamp(150px, 14vw, 210px); object-position:50% 45%; }
 .sp-vetrina-conimg .sp-vetrina-titolo{ margin-top:auto; }
 #modulo{ scroll-margin-top:calc(var(--testata, 80px) + 16px); }
-/* Dal 1956: i due strumenti del 1956 in dissolvenza (foto di Marco Savio) */
-.sp-dissolvenza{ margin-top:clamp(8px, 2vw, 24px); display:grid; gap:12px; }
-.sp-dissolvenza-foto{ position:relative; aspect-ratio:16/10; overflow:hidden; border-radius:var(--sp-r); background:var(--sp-t2); }
-.sp-dissolvenza-foto img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
-.sp-dissolvenza-foto img + img{ opacity:0; }
-@media (prefers-reduced-motion:no-preference){ .sp-dissolvenza-foto img + img{ animation:sp-dissolvenza 12s ease-in-out infinite; } }
-@keyframes sp-dissolvenza{ 0%, 35%{ opacity:0; } 50%, 85%{ opacity:1; } 100%{ opacity:0; } }
-.sp-dissolvenza figcaption{ font-size:14px; color:var(--petrolio); }
-.sp-dissolvenza + .sezione{ padding-top:calc(var(--sp-aria) / 2); }
 /* «Richiedi un primo colloquio» da Commercialisti e Consulenti del Lavoro: Parliamone senza foto */
 body:has(#modulo:target) .sp-banda{ display:none; }
