@@ -429,3 +429,5 @@ article.wrap{ padding-bottom:calc(var(--aria) / 2); }
 .augurio-testo summary:hover{ border-bottom-color:var(--ardesia); }
 .augurio-testo > div{ padding-top:12px; }
 .augurio-testo p + p{ margin-top:10px; }
+/* campo-trappola contro gli invii automatici: invisibile alle persone */
+.campo-trappola{ position:absolute; left:-9999px; width:1px; height:1px; overflow:hidden; }

@@ -82,12 +82,29 @@
     if (scelto) mostra(scelto);
   });
 
-  // moduli dell'anteprima: non spediscono, rispondono
-  [].forEach.call(d.querySelectorAll('form[data-anteprima]'), function (f) {
+  // moduli: nell'anteprima (github.io o file locale) rispondono soltanto; sul sito vero spediscono con invia.php
+  [].forEach.call(d.querySelectorAll('form.modulo'), function (f) {
     f.addEventListener('submit', function (e) {
       e.preventDefault();
       var esito = f.querySelector('.esito');
-      if (esito) esito.textContent = f.getAttribute('data-anteprima');
+      var bot = f.querySelector('button[type="submit"]');
+      var anteprima = /github\.io$/.test(location.hostname) || location.protocol === 'file:';
+      if (anteprima || !f.getAttribute('action') || !window.fetch) {
+        if (esito) esito.textContent = f.getAttribute('data-anteprima');
+        return;
+      }
+      if (bot) bot.disabled = true;
+      if (esito) esito.textContent = 'Invio in corso…';
+      fetch(f.getAttribute('action'), { method: 'POST', body: new FormData(f), headers: { 'X-Requested-With': 'fetch' } })
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+          if (esito) esito.textContent = j.messaggio;
+          if (j.ok) f.reset();
+        })
+        .catch(function () {
+          if (esito) esito.textContent = 'Non siamo riusciti a inviare la richiesta. Scriveteci a info@sintesix.it o chiamate lo 011 50.70.211.';
+        })
+        .then(function () { if (bot) bot.disabled = false; });
     });
   });
 })();

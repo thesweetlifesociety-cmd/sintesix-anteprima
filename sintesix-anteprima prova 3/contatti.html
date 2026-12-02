@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500&amp;family=Petrona:wght@300;400;500&amp;display=swap">
-<link rel="stylesheet" href="assets/sintesix.css?v=26">
-<link rel="stylesheet" href="assets/spark.css?v=26">
+<link rel="stylesheet" href="assets/sintesix.css?v=27">
+<link rel="stylesheet" href="assets/spark.css?v=27">
 <script>(function(h){h.classList.add("js");if(!matchMedia("(prefers-reduced-motion: reduce)").matches){h.classList.add("anim");setTimeout(function(){if(!window.sparkPronto){h.classList.remove("anim")}},3000)}})(document.documentElement)</script>
 </head>
 <body class="spark">
@@ -19,13 +19,13 @@
   <div class="testata-riga sp-wrap">
     <a class="marchio" href="index.html"><img src="assets/marchio-parola.png" alt="SINTESIX, pagina iniziale" width="181" height="26"></a>
     <nav class="menu" aria-label="Principale"><ul><li><a href="dal-1956.html">Lo Studio</a></li><li><a href="commercialisti.html">Consulenza</a></li><li><a href="le-nostre-risorse.html">Risorse</a></li><li><a href="professionisti.html">Professionisti</a></li><li><a href="bacheca.html">Bacheca</a></li><li><a href="contatti.html" aria-current="page">Contatti</a></li></ul></nav>
-    <div class="sp-azioni"><a class="tel" href="tel:+390115070211">011 50.70.211</a><a class="sp-bot" href="area-riservata.html">Area Clienti</a><a class="sp-bot sp-pieno" href="contatti.html" aria-current="page">Parliamone</a></div>
+    <div class="sp-azioni"><a class="tel" href="tel:+390115070211">011 50.70.211</a><a class="sp-bot sp-pieno" href="contatti.html" aria-current="page">Parliamone</a></div>
     <button class="sp-bot apri-menu" type="button" aria-expanded="false" aria-controls="menu-mobile">Menu</button>
   </div>
   <div class="menu-mobile" id="menu-mobile" hidden>
     <div class="sp-wrap">
       <nav aria-label="Principale"><ul><li><a href="dal-1956.html">Lo Studio</a></li><li><a href="commercialisti.html">Consulenza</a></li><li><a href="le-nostre-risorse.html">Risorse</a></li><li><a href="professionisti.html">Professionisti</a></li><li><a href="bacheca.html">Bacheca</a></li><li><a href="contatti.html" aria-current="page">Contatti</a></li></ul></nav>
-      <div class="sp-azioni"><a class="tel" href="tel:+390115070211">011 50.70.211</a><a class="sp-bot" href="area-riservata.html">Area Clienti</a><a class="sp-bot sp-pieno" href="contatti.html" aria-current="page">Parliamone</a></div>
+      <div class="sp-azioni"><a class="tel" href="tel:+390115070211">011 50.70.211</a><a class="sp-bot sp-pieno" href="contatti.html" aria-current="page">Parliamone</a></div>
     </div>
   </div>
 </header>
@@ -55,7 +55,9 @@
     </div>
     <div>
       <h2 class="sr" id="t-modulo">Modulo di contatto</h2>
-      <form class="modulo" aria-labelledby="t-modulo" data-anteprima="Grazie. In questa anteprima il modulo non spedisce: nel sito vero la richiesta arriva allo Studio.">
+      <form class="modulo" action="invia.php" method="post" aria-labelledby="t-modulo" data-anteprima="Grazie. In questa anteprima il modulo non spedisce: nel sito vero la richiesta arriva allo Studio.">
+        <input type="hidden" name="modulo" value="contatti">
+        <div class="campo-trappola" aria-hidden="true"><label>Lasciare vuoto <input name="sito-web" type="text" tabindex="-1" autocomplete="off"></label></div>
         <div class="campo"><label for="c-nome">Nome e cognome <span class="fac">(obbligatorio)</span></label><input id="c-nome" name="nome" type="text" autocomplete="name" required></div>
         <div class="campo"><label for="c-ragione">Ragione sociale</label><input id="c-ragione" name="ragione-sociale" type="text" autocomplete="organization"></div>
         <div class="campo"><label for="c-mail">Indirizzo e-mail <span class="fac">(obbligatorio)</span></label><input id="c-mail" name="email" type="email" autocomplete="email" required></div>
@@ -111,7 +113,6 @@
         <li><a href="partnership.html">Partnership e aggregazioni</a></li>
         <li><a href="lavora-con-noi.html">Lavora con noi</a></li>
         <li><a href="bacheca.html">Bacheca</a></li>
-        <li><a href="area-riservata.html">Area Riservata</a></li>
       </ul></nav>
     </div>
     <p class="sp-legale">SINTESIX S.T.P. Multidisciplinare S.r.l. — Società tra Professionisti ex art. 10 L. 183/2011 · Sede legale Via Montevecchio 11, 10128 Torino · C.F. e P. IVA 10829070019 · Capitale sociale € 30.000,00 i.v. · Iscrizioni agli Albi dei Dottori Commercialisti e dei Consulenti del Lavoro di Torino · <a href="https://www.iubenda.com/privacy-policy/62016832">Privacy</a> · <a href="https://www.iubenda.com/privacy-policy/62016832/cookie-policy">Cookie</a> · <button type="button" class="riapri-cookie" data-cookie-apri>Preferenze cookie</button> · <a href="note-legali.html">Note legali</a></p>
@@ -127,7 +128,7 @@
     </div>
   </div>
 </div>
-<script src="assets/sintesix.js" defer></script>
+<script src="assets/sintesix.js?v=2" defer></script>
 <script src="assets/spark.js" defer></script>
 <script src="assets/prova3.js?v=3" defer></script>
 </body>

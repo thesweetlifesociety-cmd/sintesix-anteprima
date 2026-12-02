@@ -1,0 +1,68 @@
+# SINTESIX · regole del sito nuovo (Apache)
+# Questo file va nella cartella principale del sito, insieme a index.html.
+
+DirectoryIndex index.html
+Options -Indexes
+AddDefaultCharset UTF-8
+
+<IfModule mod_rewrite.c>
+RewriteEngine On
+
+# --- A. Sempre https e sempre www ------------------------------------------
+# Se dopo il cambio il browser dice «troppi reindirizzamenti», cancellare
+# queste sei righe: vuol dire che ci pensa già il server.
+RewriteCond %{HTTPS} off
+RewriteCond %{HTTP:X-Forwarded-Proto} !https
+RewriteRule ^ https://www.sintesix.it%{REQUEST_URI} [R=301,L]
+RewriteCond %{HTTP_HOST} ^sintesix\.it$ [NC]
+RewriteRule ^ https://www.sintesix.it%{REQUEST_URI} [R=301,L]
+
+# --- B. Gli indirizzi del sito vecchio portano alle pagine nuove -----------
+RewriteRule ^chi-siamo/vicende-storiche/?$ /dal-1956.html [R=301,L]
+RewriteRule ^chi-siamo/mission-e-vision/?$ /mission-e-vision.html [R=301,L]
+RewriteRule ^chi-siamo/i-nostri-capitali/?$ /le-nostre-risorse.html [R=301,L]
+RewriteRule ^chi-siamo/?$ /dal-1956.html [R=301,L]
+RewriteRule ^home/commercialisti/?$ /commercialisti.html [R=301,L]
+RewriteRule ^home/consulenti-del-lavoro/?$ /consulenti-del-lavoro.html [R=301,L]
+RewriteRule ^home/consulenti-dimpresa/?$ /commercialisti.html [R=301,L]
+RewriteRule ^home/servizi-contabili-e-fiscali/?$ /commercialisti.html [R=301,L]
+RewriteRule ^home/servizi-retribuzioni/?$ /consulenti-del-lavoro.html [R=301,L]
+RewriteRule ^home/la-rete-operativa/?$ /come-lavoriamo.html [R=301,L]
+RewriteRule ^home/?$ / [R=301,L]
+RewriteRule ^elenco-professionisti/?$ /professionisti.html [R=301,L]
+RewriteRule ^(vetrina-riflessioni|vetrina-curiosita|auguri-annuali)/?$ /bacheca.html [R=301,L]
+RewriteRule ^recruiting/?$ /lavora-con-noi.html [R=301,L]
+RewriteRule ^progetto-per-aggregazioni-professionali/?$ /partnership.html [R=301,L]
+RewriteRule ^contatti/?$ /contatti.html [R=301,L]
+RewriteRule ^richiesta-accesso-area-clienti/?$ /contatti.html [R=301,L]
+RewriteRule ^(login|wp-admin|wp-login\.php)/?$ / [R=302,L]
+
+# Articoli e curiosità che nel sito nuovo hanno un nome diverso
+RewriteRule ^(riflessioni|curiosita)/ma-litalia-e-davvero-quarta-nel-medagliere-olimpico/?$ /bacheca-medagliere-olimpico.html [R=301,L]
+RewriteRule ^(riflessioni|curiosita)/tassazione-immobili/?$ /bacheca-patrimoniale-e-tassazione-degli-immobili.html [R=301,L]
+RewriteRule ^(riflessioni|curiosita)/istruzioni-di-san-bernardino-sul-traffico-commercio/?$ /bacheca-istruzioni-di-san-bernardino.html [R=301,L]
+RewriteRule ^(riflessioni|curiosita)/panino-della-colazione/?$ /bacheca-il-panino-della-colazione.html [R=301,L]
+RewriteRule ^(riflessioni|curiosita)/e-finito-negli-spam-perche-cosa-vuol-dire/?$ /bacheca-e-finito-negli-spam.html [R=301,L]
+RewriteRule ^(riflessioni|curiosita)/luca-pacioli-giornale-cap-x/?$ /bacheca-luca-pacioli-giornale.html [R=301,L]
+
+# Tutti gli altri: stesso nome se la pagina nuova esiste, altrimenti la Bacheca
+RewriteCond %{DOCUMENT_ROOT}/bacheca-$2.html -f
+RewriteRule ^(riflessioni|curiosita)/([a-z0-9-]+)/?$ /bacheca-$2.html [R=301,L]
+RewriteRule ^(riflessioni|curiosita)(/.*)?$ /bacheca.html [R=301,L]
+</IfModule>
+
+# --- C. Un po' di ordine ---------------------------------------------------
+<IfModule mod_headers.c>
+Header set X-Content-Type-Options "nosniff"
+Header set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>
+
+<IfModule mod_expires.c>
+ExpiresActive On
+ExpiresByType image/jpeg "access plus 1 month"
+ExpiresByType image/webp "access plus 1 month"
+ExpiresByType image/png "access plus 1 month"
+ExpiresByType image/svg+xml "access plus 1 month"
+ExpiresByType text/css "access plus 1 week"
+ExpiresByType application/javascript "access plus 1 week"
+</IfModule>
