@@ -1,15 +1,11 @@
 <?php
 /* SINTESIX · invio dei moduli «Parliamone» e «Lavora con noi»
-   Riceve i dati del modulo e li spedisce per posta elettronica allo Studio.
-   Da cambiare, se serve, solo le tre righe qui sotto. */
+   Riceve i dati del modulo e li spedisce per posta allo Studio, via SMTP autenticato.
+   Le impostazioni (casella, password, limiti) stanno in config-mail.php. */
 
-$DESTINATARIO = 'info@sintesix.it';      // a chi arrivano le richieste
-$MITTENTE     = 'sito@sintesix.it';      // mittente tecnico: deve essere un indirizzo del dominio sintesix.it
-$MAX_ALLEGATO = 5 * 1024 * 1024;         // peso massimo del curriculum: 5 MB
-
-/* ------------------------------------------------------------------ */
-
+$C = require __DIR__ . '/config-mail.php';
 $con_fetch = isset($_SERVER['HTTP_X_REQUESTED_WITH']) && $_SERVER['HTTP_X_REQUESTED_WITH'] === 'fetch';
+$ERRORE_INVIO = 'Non siamo riusciti a inviare la richiesta. Scriveteci a info@sintesix.it o chiamate lo 011 50.70.211.';
 
 function rispondi($ok, $messaggio, $stato = 200) {
   global $con_fetch;
@@ -28,25 +24,43 @@ function rispondi($ok, $messaggio, $stato = 200) {
 
 function campo($nome, $max = 300) {
   $v = isset($_POST[$nome]) && is_string($_POST[$nome]) ? trim($_POST[$nome]) : '';
-  return function_exists('mb_substr') ? mb_substr($v, 0, $max, 'UTF-8') : substr($v, 0, $max);
+  return mb_substr($v, 0, $max, 'UTF-8');
 }
+function una_riga($v) { return trim(preg_replace('/[\r\n\t]+/', ' ', $v)); }
+function intestazione($v) { return '=?UTF-8?B?' . base64_encode($v) . '?='; }
 
-function una_riga($v) {                    // niente a-capo: non devono finire nelle intestazioni della mail
-  return trim(preg_replace('/[\r\n\t]+/', ' ', $v));
-}
-
-function intestazione($v) {                // oggetto e nomi con lettere accentate
-  return '=?UTF-8?B?' . base64_encode($v) . '?=';
-}
+/* ---------- 1. controlli contro gli invii automatici ---------- */
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
   rispondi(false, 'Questa pagina riceve soltanto i moduli del sito.', 405);
 }
 
-// campo-trappola: le persone non lo vedono; se è compilato, è un invio automatico. Si risponde come se fosse andato.
+// provenienza: la richiesta deve arrivare da una pagina del sito
+$host = strtolower(preg_replace('/:\d+$/', '', isset($_SERVER['HTTP_HOST']) ? $_SERVER['HTTP_HOST'] : ''));
+$da = isset($_SERVER['HTTP_ORIGIN']) ? $_SERVER['HTTP_ORIGIN'] : (isset($_SERVER['HTTP_REFERER']) ? $_SERVER['HTTP_REFERER'] : '');
+$da_host = strtolower((string) parse_url($da, PHP_URL_HOST));
+if ($da_host === '' || $da_host !== $host) {
+  rispondi(false, 'La richiesta deve partire dal modulo del sito.', 403);
+}
+
+// campo-trappola: le persone non lo vedono; se è compilato è un programma. Si risponde come se fosse andato.
 if (campo('sito-web') !== '') {
   rispondi(true, 'Grazie. La richiesta è arrivata allo Studio.');
 }
+
+// limite di invii per indirizzo IP
+$ip = isset($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : '0';
+$cartella = sys_get_temp_dir() . '/sintesix-moduli';
+if (!is_dir($cartella)) { @mkdir($cartella, 0700, true); }
+$registro = $cartella . '/' . hash('sha256', 'sintesix|' . $ip) . '.json';
+$adesso = time();
+$invii = is_file($registro) ? (json_decode((string) @file_get_contents($registro), true) ?: array()) : array();
+$invii = array_values(array_filter($invii, function ($t) use ($adesso) { return $t > $adesso - 3600; }));
+if (count($invii) >= (int) $C['max_invii_ora']) {
+  rispondi(false, 'Avete già inviato diverse richieste. Riprovate più tardi, oppure chiamate lo 011 50.70.211.', 429);
+}
+
+/* ---------- 2. dati del modulo ---------- */
 
 $modulo = campo('modulo', 20);
 $nome   = una_riga(campo('nome', 120));
@@ -72,14 +86,11 @@ $bisogni = array(
 );
 $sede = campo('sede', 30);
 $sede = isset($sedi[$sede]) ? $sedi[$sede] : 'non indicata';
-
 $allegato = null;
 
 if ($modulo === 'contatti') {
   $messaggio = campo('messaggio', 5000);
-  if ($messaggio === '') {
-    rispondi(false, 'Manca il messaggio.', 400);
-  }
+  if ($messaggio === '') { rispondi(false, 'Manca il messaggio.', 400); }
   $bisogno = campo('bisogno', 40);
   $bisogno = isset($bisogni[$bisogno]) ? $bisogni[$bisogno] : 'non indicato';
   $oggetto = 'Richiesta dal sito: ' . $nome;
@@ -102,26 +113,27 @@ if ($modulo === 'contatti') {
 
   if (isset($_FILES['curriculum']) && $_FILES['curriculum']['error'] !== UPLOAD_ERR_NO_FILE) {
     $f = $_FILES['curriculum'];
-    if ($f['error'] === UPLOAD_ERR_INI_SIZE || $f['error'] === UPLOAD_ERR_FORM_SIZE || $f['size'] > $MAX_ALLEGATO) {
+    if ($f['error'] === UPLOAD_ERR_INI_SIZE || $f['error'] === UPLOAD_ERR_FORM_SIZE || $f['size'] > $C['max_allegato']) {
       rispondi(false, 'Il curriculum è troppo pesante: il massimo è 5 MB.', 400);
     }
     if ($f['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($f['tmp_name'])) {
       rispondi(false, 'Non siamo riusciti a leggere il curriculum. Riprovate, o mandatelo a info@sintesix.it.', 400);
     }
-    $est = strtolower(pathinfo($f['name'], PATHINFO_EXTENSION));
     $tipi = array(
-      'pdf'  => 'application/pdf',
-      'doc'  => 'application/msword',
-      'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-      'odt'  => 'application/vnd.oasis.opendocument.text',
-      'rtf'  => 'application/rtf',
+      'pdf'  => array('application/pdf'),
+      'doc'  => array('application/msword', 'application/CDFV2', 'application/x-ole-storage'),
+      'docx' => array('application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/zip'),
+      'odt'  => array('application/vnd.oasis.opendocument.text', 'application/zip'),
+      'rtf'  => array('application/rtf', 'text/rtf', 'text/plain'),
     );
-    if (!isset($tipi[$est])) {
+    $est = strtolower(pathinfo($f['name'], PATHINFO_EXTENSION));
+    $vero = function_exists('finfo_open') ? finfo_file(finfo_open(FILEINFO_MIME_TYPE), $f['tmp_name']) : '';
+    if (!isset($tipi[$est]) || ($vero !== '' && !in_array($vero, $tipi[$est], true))) {
       rispondi(false, 'Il curriculum va mandato in PDF, Word, ODT o RTF.', 400);
     }
     $allegato = array(
-      'nome' => 'curriculum-' . preg_replace('/[^a-z0-9]+/i', '-', $nome) . '.' . $est,
-      'tipo' => $tipi[$est],
+      'nome' => 'curriculum-' . trim(preg_replace('/[^a-z0-9]+/i', '-', $nome), '-') . '.' . $est,
+      'tipo' => $tipi[$est][0],
       'dati' => file_get_contents($f['tmp_name']),
     );
     $testo .= "Curriculum: in allegato\n";
@@ -129,26 +141,27 @@ if ($modulo === 'contatti') {
     $testo .= "Curriculum: non allegato\n";
   }
 }
-
 $testo .= "\n--\nMessaggio inviato dal sito www.sintesix.it. Per rispondere basta usare «Rispondi».\n";
 
+/* ---------- 3. composizione della mail ---------- */
+
 $intest = array(
-  'From: ' . intestazione('Sito SINTESIX') . ' <' . $MITTENTE . '>',
+  'Date: ' . date('r'),
+  'From: ' . intestazione('Sito SINTESIX') . ' <' . $C['mittente'] . '>',
+  'To: <' . $C['destinatario'] . '>',
   'Reply-To: ' . intestazione($nome) . ' <' . $email . '>',
+  'Subject: ' . intestazione($oggetto),
+  'Message-ID: <' . bin2hex(random_bytes(12)) . '@sintesix.it>',
   'MIME-Version: 1.0',
 );
-
 if ($allegato) {
   $confine = 'sintesix-' . bin2hex(random_bytes(12));
   $intest[] = 'Content-Type: multipart/mixed; boundary="' . $confine . '"';
-  $corpo = "--$confine\r\n"
-         . "Content-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n"
-         . chunk_split(base64_encode($testo)) . "\r\n"
-         . "--$confine\r\n"
-         . 'Content-Type: ' . $allegato['tipo'] . '; name="' . $allegato['nome'] . "\"\r\n"
-         . "Content-Transfer-Encoding: base64\r\n"
-         . 'Content-Disposition: attachment; filename="' . $allegato['nome'] . "\"\r\n\r\n"
-         . chunk_split(base64_encode($allegato['dati'])) . "\r\n"
+  $corpo = "--$confine\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n"
+         . chunk_split(base64_encode($testo))
+         . "--$confine\r\nContent-Type: " . $allegato['tipo'] . '; name="' . $allegato['nome'] . "\"\r\n"
+         . "Content-Transfer-Encoding: base64\r\nContent-Disposition: attachment; filename=\"" . $allegato['nome'] . "\"\r\n\r\n"
+         . chunk_split(base64_encode($allegato['dati']))
          . "--$confine--\r\n";
 } else {
   $intest[] = 'Content-Type: text/plain; charset=UTF-8';
@@ -156,9 +169,68 @@ if ($allegato) {
   $corpo = chunk_split(base64_encode($testo));
 }
 
-$spedita = @mail($DESTINATARIO, intestazione($oggetto), $corpo, implode("\r\n", $intest), '-f' . $MITTENTE);
+/* ---------- 4. invio via SMTP autenticato ---------- */
 
-if (!$spedita) {
-  rispondi(false, 'Non siamo riusciti a inviare la richiesta. Scriveteci a info@sintesix.it o chiamate lo 011 50.70.211.', 500);
+function smtp_invia($C, $intestazioni, $corpo) {
+  $cifr = strtolower($C['smtp_cifratura']);
+  $ctx = stream_context_create(array('ssl' => array('verify_peer' => true, 'verify_peer_name' => true, 'peer_name' => $C['smtp_host'])));
+  $indirizzo = ($cifr === 'ssl' ? 'ssl://' : 'tcp://') . $C['smtp_host'] . ':' . (int) $C['smtp_porta'];
+  $s = @stream_socket_client($indirizzo, $errno, $errstr, 15, STREAM_CLIENT_CONNECT, $ctx);
+  if (!$s) { return 'connessione: ' . $errstr; }
+  stream_set_timeout($s, 20);
+  $leggi = function () use ($s) {
+    $r = '';
+    while (($riga = fgets($s, 1024)) !== false) { $r .= $riga; if (strlen($riga) < 4 || $riga[3] === ' ') { break; } }
+    return $r;
+  };
+  $comando = function ($cmd, $atteso) use ($s, $leggi) {
+    if ($cmd !== null) { fwrite($s, $cmd . "\r\n"); }
+    $r = $leggi();
+    if (strpos($r, (string) $atteso) !== 0) { throw new Exception(trim($r)); }
+    return $r;
+  };
+  try {
+    $comando(null, 220);
+    $comando('EHLO sintesix.it', 250);
+    if ($cifr === 'tls') {
+      $comando('STARTTLS', 220);
+      if (!stream_socket_enable_crypto($s, true, STREAM_CRYPTO_METHOD_TLSv1_2_CLIENT | STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT)) {
+        throw new Exception('STARTTLS non riuscito');
+      }
+      $comando('EHLO sintesix.it', 250);
+    }
+    $comando('AUTH LOGIN', 334);
+    $comando(base64_encode($C['smtp_utente']), 334);
+    $comando(base64_encode($C['smtp_password']), 235);
+    $comando('MAIL FROM:<' . $C['mittente'] . '>', 250);
+    $comando('RCPT TO:<' . $C['destinatario'] . '>', 250);
+    $comando('DATA', 354);
+    $dati = implode("\r\n", $intestazioni) . "\r\n\r\n" . $corpo;
+    $dati = preg_replace('/^\./m', '..', str_replace(array("\r\n", "\n"), array("\n", "\r\n"), $dati));
+    fwrite($s, $dati . "\r\n.\r\n");
+    $comando(null, 250);
+    $comando('QUIT', 221);
+  } catch (Exception $e) {
+    fclose($s);
+    return $e->getMessage();
+  }
+  fclose($s);
+  return true;
 }
+
+if ($C['smtp_host'] !== '') {
+  $esito = smtp_invia($C, $intest, $corpo);
+} else {
+  // SMTP non ancora impostato: si usa mail() del server (le intestazioni To e Subject le aggiunge mail())
+  $altre = array_values(array_filter($intest, function ($h) { return stripos($h, 'To:') !== 0 && stripos($h, 'Subject:') !== 0; }));
+  $esito = @mail($C['destinatario'], intestazione($oggetto), $corpo, implode("\r\n", $altre), '-f' . $C['mittente']) ? true : 'mail() non riuscita';
+}
+
+if ($esito !== true) {
+  error_log('SINTESIX moduli: invio non riuscito (' . $esito . ')');
+  rispondi(false, $ERRORE_INVIO, 500);
+}
+
+$invii[] = $adesso;
+@file_put_contents($registro, json_encode($invii), LOCK_EX);
 rispondi(true, $grazie);
