@@ -173,7 +173,8 @@ if ($allegato) {
 
 function smtp_invia($C, $intestazioni, $corpo) {
   $cifr = strtolower($C['smtp_cifratura']);
-  $ctx = stream_context_create(array('ssl' => array('verify_peer' => true, 'verify_peer_name' => true, 'peer_name' => $C['smtp_host'])));
+  $verifica = !isset($C['smtp_verifica_certificato']) || $C['smtp_verifica_certificato'];
+  $ctx = stream_context_create(array('ssl' => array('verify_peer' => $verifica, 'verify_peer_name' => $verifica, 'allow_self_signed' => !$verifica, 'peer_name' => $C['smtp_host'])));
   $indirizzo = ($cifr === 'ssl' ? 'ssl://' : 'tcp://') . $C['smtp_host'] . ':' . (int) $C['smtp_porta'];
   $s = @stream_socket_client($indirizzo, $errno, $errstr, 15, STREAM_CLIENT_CONNECT, $ctx);
   if (!$s) { return 'connessione: ' . $errstr; }
@@ -218,12 +219,21 @@ function smtp_invia($C, $intestazioni, $corpo) {
   return true;
 }
 
+function con_mail($C, $intest, $corpo, $oggetto) {
+  // mail() del server: le intestazioni To e Subject le aggiunge mail()
+  $altre = array_values(array_filter($intest, function ($h) { return stripos($h, 'To:') !== 0 && stripos($h, 'Subject:') !== 0; }));
+  return @mail($C['destinatario'], intestazione($oggetto), $corpo, implode("\r\n", $altre), '-f' . $C['mittente']) ? true : 'mail() non riuscita';
+}
+
 if ($C['smtp_host'] !== '') {
   $esito = smtp_invia($C, $intest, $corpo);
+  if ($esito !== true) {
+    // se l'SMTP non risponde si ripiega su mail(), così la richiesta non va persa
+    error_log('SINTESIX moduli: SMTP non riuscito (' . $esito . '), provo con mail()');
+    $esito = con_mail($C, $intest, $corpo, $oggetto);
+  }
 } else {
-  // SMTP non ancora impostato: si usa mail() del server (le intestazioni To e Subject le aggiunge mail())
-  $altre = array_values(array_filter($intest, function ($h) { return stripos($h, 'To:') !== 0 && stripos($h, 'Subject:') !== 0; }));
-  $esito = @mail($C['destinatario'], intestazione($oggetto), $corpo, implode("\r\n", $altre), '-f' . $C['mittente']) ? true : 'mail() non riuscita';
+  $esito = con_mail($C, $intest, $corpo, $oggetto);
 }
 
 if ($esito !== true) {
