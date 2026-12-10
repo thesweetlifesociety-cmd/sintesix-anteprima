@@ -1,3 +1,6 @@
+/* caratteri ospitati sul sito (nessuna chiamata a Google) */
+@font-face{ font-family:"Hanken Grotesk"; src:url("fonts/hanken-grotesk.woff") format("woff"); font-weight:400 500; font-style:normal; font-display:swap; }
+@font-face{ font-family:"Petrona"; src:url("fonts/petrona.woff") format("woff"); font-weight:300 500; font-style:normal; font-display:swap; }
 /* SINTESIX · foglio di stile unico del sito
    Sei colori presi dalle lettere del marchio, due caratteri, un solo pannello per pagina. */
 

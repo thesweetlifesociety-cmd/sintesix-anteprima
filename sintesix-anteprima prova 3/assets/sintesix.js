@@ -24,22 +24,8 @@
     });
   }
 
-  // avviso cookie: resta finché non si sceglie
-  var avviso = d.querySelector('.cookie');
-  if (avviso) {
-    var scelta = null;
-    try { scelta = window.localStorage.getItem('sintesix-cookie'); } catch (e) {}
-    if (!scelta) avviso.hidden = false;
-    avviso.addEventListener('click', function (e) {
-      var t = e.target.closest('[data-cookie]');
-      if (!t) return;
-      try { window.localStorage.setItem('sintesix-cookie', t.getAttribute('data-cookie')); } catch (err) {}
-      avviso.hidden = true;
-    });
-    d.addEventListener('click', function (e) {
-      if (e.target.closest('[data-cookie-apri]')) avviso.hidden = false;
-    });
-  }
+  // niente avviso cookie: il sito usa solo strumenti tecnici
+  try { window.localStorage.removeItem('sintesix-cookie'); } catch (e) {}
 
   // filtri della Bacheca
   var filtri = d.querySelector('.filtri');
