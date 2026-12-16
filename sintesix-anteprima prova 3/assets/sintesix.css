@@ -434,3 +434,12 @@ article.wrap{ padding-bottom:calc(var(--aria) / 2); }
 .augurio-testo p + p{ margin-top:10px; }
 /* campo-trappola contro gli invii automatici: invisibile alle persone */
 .campo-trappola{ position:absolute; left:-9999px; width:1px; height:1px; overflow:hidden; }
+
+/* articoli da WordPress */
+.articolo img{ max-width:100%; height:auto; }
+.articolo figure{ margin:32px 0; }
+.articolo figcaption{ margin-top:8px; font-size:15px; color:var(--petrolio); }
+.articolo .aligncenter{ margin-inline:auto; text-align:center; }
+.articolo .articolo-copertina{ margin:0 0 32px; }
+.articolo .articolo-copertina img{ width:100%; }
+.articolo .wp-block-quote, .articolo blockquote{ margin:28px 0; padding-left:20px; border-left:2px solid var(--salvia); }
